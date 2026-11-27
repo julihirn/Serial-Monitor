@@ -694,15 +694,12 @@ namespace Serial_Monitor.Classes.Modbus {
         public static bool ItemInBounds(ListControl DataList, int Index, uint Column) {
             if (Index < 0) { return false; }
             if (DataList.CurrentItems.Count > 0) {
-                if (Index < DataList.CurrentItems.Count) {
-                    if (Column == 0) {
-                        return true;
-                    }
-                    else {
-                        if (DataList.CurrentItems[Index].SubItems.Count > 0) {
-                            if (DataList.CurrentItems[Index].SubItems.Count > Column - 1) {
-                                return true;
-                            }
+                if (Index >= DataList.CurrentItems.Count) { return false; }
+                if (Column == 0) { return true; }
+                else {
+                    if (DataList.CurrentItems[Index].SubItems.Count > 0) {
+                        if (DataList.CurrentItems[Index].SubItems.Count > Column - 1) {
+                            return true;
                         }
                     }
                 }
@@ -1409,7 +1406,7 @@ namespace Serial_Monitor.Classes.Modbus {
                 if (objCmd == null) { continue; }
                 if (objCmd.GetType() == typeof(ModbusRegister)) {
                     ModbusRegister Reg = (ModbusRegister)objCmd;
-                    Sb.Append(Reg.Address.ToString());  Sb.Append(Constants.Tab);
+                    Sb.Append(Reg.Address.ToString()); Sb.Append(Constants.Tab);
                     Sb.Append(Reg.Name); Sb.Append(Constants.Tab);
                     Sb.Append(EnumManager.DataFormatToString(Reg.Format).A); Sb.Append(Constants.Tab);
                     Sb.Append(EnumManager.DataSizeToString(Reg.Size)); Sb.Append(Constants.Tab);
@@ -1437,22 +1434,21 @@ namespace Serial_Monitor.Classes.Modbus {
             List<ModbusDataObject> list = new List<ModbusDataObject>();
             for (int i = 0; i < ListEditor.CurrentItems.Count; i++) {
                 if (ListEditor.CurrentItems[i].Selected == true) {
-                    if (ListEditor.CurrentItems[i].SubItems.Count == ModbusEditor.Indx_LastUpdated) {
-                        object? objCmd = ListEditor.CurrentItems[i].Tag;
-                        if (objCmd == null) { continue; }
-                        if (objCmd.GetType() == typeof(ModbusRegister)) {
-                            ModbusRegister Reg = (ModbusRegister)objCmd;
-                            ModbusDataObject DataItem = new ModbusDataObject(Reg.Name, Reg.Value, Reg.Signed, Reg.Format, Reg.Size, Reg.UseForeColor, Reg.ForeColor, Reg.UseBackColor, Reg.BackColor, Flags);
-                            list.Add(DataItem);
-                        }
-                        else if (objCmd.GetType() == typeof(ModbusCoil)) {
-                            ModbusCoil Reg = (ModbusCoil)objCmd;
-                            ModbusDataObject DataItem = new ModbusDataObject(Reg.Name, Reg.Value, Reg.UseForeColor, Reg.ForeColor, Reg.UseBackColor, Reg.BackColor, Flags);
-                            list.Add(DataItem);
-                        }
-                        if (ClearSelection == true) {
-                            ListEditor.CurrentItems[i].Selected = false;
-                        }
+                    if (ListEditor.CurrentItems[i].SubItems.Count != ModbusEditor.Indx_LastUpdated) { continue; }
+                    object? objCmd = ListEditor.CurrentItems[i].Tag;
+                    if (objCmd == null) { continue; }
+                    if (objCmd.GetType() == typeof(ModbusRegister)) {
+                        ModbusRegister Reg = (ModbusRegister)objCmd;
+                        ModbusDataObject DataItem = new ModbusDataObject(Reg.Name, Reg.Value, Reg.Signed, Reg.Format, Reg.Size, Reg.UseForeColor, Reg.ForeColor, Reg.UseBackColor, Reg.BackColor, Flags);
+                        list.Add(DataItem);
+                    }
+                    else if (objCmd.GetType() == typeof(ModbusCoil)) {
+                        ModbusCoil Reg = (ModbusCoil)objCmd;
+                        ModbusDataObject DataItem = new ModbusDataObject(Reg.Name, Reg.Value, Reg.UseForeColor, Reg.ForeColor, Reg.UseBackColor, Reg.BackColor, Flags);
+                        list.Add(DataItem);
+                    }
+                    if (ClearSelection == true) {
+                        ListEditor.CurrentItems[i].Selected = false;
                     }
                 }
             }
@@ -1483,76 +1479,75 @@ namespace Serial_Monitor.Classes.Modbus {
                         if (ListEditor.CurrentItems[i].Selected == false) { continue; }
                         for (int j = 0; j < CopiedItems.Count; j++) {
                             int k = j + i;
-                            if (k < CountBuffer) {
-                                object? objCmd = ListEditor.CurrentItems[k].Tag;
-                                if (objCmd == null) { continue; }
-                                if (objCmd.GetType() == typeof(ModbusRegister)) {
-                                    ModbusRegister Reg = (ModbusRegister)objCmd;
-                                    if (FlagSet(CopiedItems[j], ModbusClipboardFlags.IncludeName)) {
-                                        Reg.Name = CopiedItems[j].Name;
-                                        ListEditor.CurrentItems[k][1].Text = Reg.Name;
-                                        SystemManager.RegisterNameChanged(Reg.Parent, Reg, Reg.Address, Reg.ComponentType);
-                                    }
-                                    if (FlagSet(CopiedItems[j], ModbusClipboardFlags.IncludeValue)) {
-                                        if (CopiedItems[j].IsRegister == true) {
-                                            Reg.Value = (short)CopiedItems[j].Value;
-                                        }
-                                    }
-                                    if (FlagSet(CopiedItems[j], ModbusClipboardFlags.IncludeFormat)) {
-                                        Reg.Format = CopiedItems[j].Format;
-                                        Reg.Signed = CopiedItems[j].Signed;
-                                    }
-                                    if (FlagSet(CopiedItems[j], ModbusClipboardFlags.IncludeSize)) {
-                                        Reg.Size = CopiedItems[j].Size;
-                                    }
-                                    if (FlagSet(CopiedItems[j], ModbusClipboardFlags.IncludeAppearance)) {
-                                        Reg.BackColor = CopiedItems[j].BackColor;
-                                        Reg.ForeColor = CopiedItems[j].ForeColor;
-                                        Reg.UseBackColor = CopiedItems[j].UseBackColor;
-                                        Reg.UseForeColor = CopiedItems[j].UseForeColor;
-
-                                        ListEditor.CurrentItems[k].UseLineBackColor = Reg.UseBackColor;
-                                        ListEditor.CurrentItems[k].UseLineForeColor = Reg.UseForeColor;
-                                        ListEditor.CurrentItems[k].LineBackColor = Reg.BackColor;
-                                        ListEditor.CurrentItems[k].LineForeColor = Reg.ForeColor;
-                                        Indices.Add(k);
-                                        Addresses.Add(Reg.Address);
-                                        if (LatchedSlave == false) {
-                                            Slave = Reg.Parent;
-                                            Selection = Reg.ComponentType;
-                                            LatchedSlave = true;
-                                        }
+                            if (k >= CountBuffer) { continue; }
+                            object? objCmd = ListEditor.CurrentItems[k].Tag;
+                            if (objCmd == null) { continue; }
+                            if (objCmd.GetType() == typeof(ModbusRegister)) {
+                                ModbusRegister Reg = (ModbusRegister)objCmd;
+                                if (FlagSet(CopiedItems[j], ModbusClipboardFlags.IncludeName)) {
+                                    Reg.Name = CopiedItems[j].Name;
+                                    ListEditor.CurrentItems[k][1].Text = Reg.Name;
+                                    SystemManager.RegisterNameChanged(Reg.Parent, Reg, Reg.Address, Reg.ComponentType);
+                                }
+                                if (FlagSet(CopiedItems[j], ModbusClipboardFlags.IncludeValue)) {
+                                    if (CopiedItems[j].IsRegister == true) {
+                                        Reg.Value = (short)CopiedItems[j].Value;
                                     }
                                 }
-                                else if (objCmd.GetType() == typeof(ModbusCoil)) {
-                                    ModbusCoil Reg = (ModbusCoil)objCmd;
-                                    if (FlagSet(CopiedItems[j], ModbusClipboardFlags.IncludeName)) {
-                                        Reg.Name = CopiedItems[j].Name;
-                                        ListEditor.CurrentItems[k][1].Text = Reg.Name;
-                                        SystemManager.RegisterNameChanged(Reg.Parent, Reg, Reg.Address, Reg.ComponentType);
-                                    }
-                                    if (FlagSet(CopiedItems[j], ModbusClipboardFlags.IncludeValue)) {
-                                        if (CopiedItems[j].IsRegister == false) {
-                                            Reg.Value = (bool)CopiedItems[j].Value;
-                                        }
-                                    }
-                                    if (FlagSet(CopiedItems[j], ModbusClipboardFlags.IncludeAppearance)) {
-                                        Reg.BackColor = CopiedItems[j].BackColor;
-                                        Reg.ForeColor = CopiedItems[j].ForeColor;
-                                        Reg.UseBackColor = CopiedItems[j].UseBackColor;
-                                        Reg.UseForeColor = CopiedItems[j].UseForeColor;
+                                if (FlagSet(CopiedItems[j], ModbusClipboardFlags.IncludeFormat)) {
+                                    Reg.Format = CopiedItems[j].Format;
+                                    Reg.Signed = CopiedItems[j].Signed;
+                                }
+                                if (FlagSet(CopiedItems[j], ModbusClipboardFlags.IncludeSize)) {
+                                    Reg.Size = CopiedItems[j].Size;
+                                }
+                                if (FlagSet(CopiedItems[j], ModbusClipboardFlags.IncludeAppearance)) {
+                                    Reg.BackColor = CopiedItems[j].BackColor;
+                                    Reg.ForeColor = CopiedItems[j].ForeColor;
+                                    Reg.UseBackColor = CopiedItems[j].UseBackColor;
+                                    Reg.UseForeColor = CopiedItems[j].UseForeColor;
 
-                                        ListEditor.CurrentItems[k].UseLineBackColor = Reg.UseBackColor;
-                                        ListEditor.CurrentItems[k].UseLineForeColor = Reg.UseForeColor;
-                                        ListEditor.CurrentItems[k].LineBackColor = Reg.BackColor;
-                                        ListEditor.CurrentItems[k].LineForeColor = Reg.ForeColor;
-                                        Indices.Add(k);
-                                        Addresses.Add(Reg.Address);
-                                        if (LatchedSlave == false) {
-                                            Slave = Reg.Parent;
-                                            Selection = Reg.ComponentType;
-                                            LatchedSlave = true;
-                                        }
+                                    ListEditor.CurrentItems[k].UseLineBackColor = Reg.UseBackColor;
+                                    ListEditor.CurrentItems[k].UseLineForeColor = Reg.UseForeColor;
+                                    ListEditor.CurrentItems[k].LineBackColor = Reg.BackColor;
+                                    ListEditor.CurrentItems[k].LineForeColor = Reg.ForeColor;
+                                    Indices.Add(k);
+                                    Addresses.Add(Reg.Address);
+                                    if (LatchedSlave == false) {
+                                        Slave = Reg.Parent;
+                                        Selection = Reg.ComponentType;
+                                        LatchedSlave = true;
+                                    }
+                                }
+                            }
+                            else if (objCmd.GetType() == typeof(ModbusCoil)) {
+                                ModbusCoil Reg = (ModbusCoil)objCmd;
+                                if (FlagSet(CopiedItems[j], ModbusClipboardFlags.IncludeName)) {
+                                    Reg.Name = CopiedItems[j].Name;
+                                    ListEditor.CurrentItems[k][1].Text = Reg.Name;
+                                    SystemManager.RegisterNameChanged(Reg.Parent, Reg, Reg.Address, Reg.ComponentType);
+                                }
+                                if (FlagSet(CopiedItems[j], ModbusClipboardFlags.IncludeValue)) {
+                                    if (CopiedItems[j].IsRegister == false) {
+                                        Reg.Value = (bool)CopiedItems[j].Value;
+                                    }
+                                }
+                                if (FlagSet(CopiedItems[j], ModbusClipboardFlags.IncludeAppearance)) {
+                                    Reg.BackColor = CopiedItems[j].BackColor;
+                                    Reg.ForeColor = CopiedItems[j].ForeColor;
+                                    Reg.UseBackColor = CopiedItems[j].UseBackColor;
+                                    Reg.UseForeColor = CopiedItems[j].UseForeColor;
+
+                                    ListEditor.CurrentItems[k].UseLineBackColor = Reg.UseBackColor;
+                                    ListEditor.CurrentItems[k].UseLineForeColor = Reg.UseForeColor;
+                                    ListEditor.CurrentItems[k].LineBackColor = Reg.BackColor;
+                                    ListEditor.CurrentItems[k].LineForeColor = Reg.ForeColor;
+                                    Indices.Add(k);
+                                    Addresses.Add(Reg.Address);
+                                    if (LatchedSlave == false) {
+                                        Slave = Reg.Parent;
+                                        Selection = Reg.ComponentType;
+                                        LatchedSlave = true;
                                     }
                                 }
                             }
@@ -1582,21 +1577,20 @@ namespace Serial_Monitor.Classes.Modbus {
                     if (ListEditor.CurrentItems[i].Selected == true) {
                         for (int j = 0; j < CopiedItems.Count; j++) {
                             int k = j + i;
-                            if (k < CountBuffer) {
-                                object? objCmd = ListEditor.CurrentItems[k].Tag;
-                                if (objCmd == null) { continue; }
-                                if (objCmd.GetType() == typeof(ModbusRegister)) {
-                                    ModbusRegister Reg = (ModbusRegister)objCmd;
-                                    Reg.Name = CopiedItems[j].Replace("\r", "");
-                                    ListEditor.CurrentItems[k][1].Text = Reg.Name;
-                                    SystemManager.RegisterNameChanged(Reg.Parent, Reg, Reg.Address, Reg.ComponentType);
-                                }
-                                else if (objCmd.GetType() == typeof(ModbusCoil)) {
-                                    ModbusCoil Reg = (ModbusCoil)objCmd;
-                                    Reg.Name = CopiedItems[j].Replace("\r", ""); ;
-                                    ListEditor.CurrentItems[k][1].Text = Reg.Name;
-                                    SystemManager.RegisterNameChanged(Reg.Parent, Reg, Reg.Address, Reg.ComponentType);
-                                }
+                            if (k >= CountBuffer) { continue; }
+                            object? objCmd = ListEditor.CurrentItems[k].Tag;
+                            if (objCmd == null) { continue; }
+                            if (objCmd.GetType() == typeof(ModbusRegister)) {
+                                ModbusRegister Reg = (ModbusRegister)objCmd;
+                                Reg.Name = CopiedItems[j].Replace("\r", "");
+                                ListEditor.CurrentItems[k][1].Text = Reg.Name;
+                                SystemManager.RegisterNameChanged(Reg.Parent, Reg, Reg.Address, Reg.ComponentType);
+                            }
+                            else if (objCmd.GetType() == typeof(ModbusCoil)) {
+                                ModbusCoil Reg = (ModbusCoil)objCmd;
+                                Reg.Name = CopiedItems[j].Replace("\r", ""); ;
+                                ListEditor.CurrentItems[k][1].Text = Reg.Name;
+                                SystemManager.RegisterNameChanged(Reg.Parent, Reg, Reg.Address, Reg.ComponentType);
                             }
                         }
                         break;
@@ -1633,28 +1627,13 @@ namespace Serial_Monitor.Classes.Modbus {
                         if (Temp == null) { continue; }
                         bool Select = false;
                         if (IsCopyFlagSet(SelectFlags, ModbusClipboardFlags.IncludeName)) {
-                            if (SelectedCoil.Name.ToLower() == Temp.Name.ToLower()) {
-                                Select = true;
-                            }
-                            else {
-                                Select = false;
-                            }
+                            Select = SelectedCoil.Name.ToLower() == Temp.Name.ToLower();
                         }
                         if (IsCopyFlagSet(SelectFlags, ModbusClipboardFlags.IncludeValue)) {
-                            if (SelectedCoil.Value == Temp.Value) {
-                                Select = true;
-                            }
-                            else {
-                                Select = false;
-                            }
+                            Select = SelectedCoil.Value == Temp.Value;
                         }
                         if (IsCopyFlagSet(SelectFlags, ModbusClipboardFlags.IncludeFormat)) {
-                            if (SelectedCoil.Format == Temp.Format) {
-                                Select = true;
-                            }
-                            else {
-                                Select = false;
-                            }
+                            Select = SelectedCoil.Format == Temp.Format;
                         }
                         Li.Selected = Select;
                     }
@@ -1666,36 +1645,16 @@ namespace Serial_Monitor.Classes.Modbus {
                         if (Temp == null) { continue; }
                         bool Select = false;
                         if (IsCopyFlagSet(SelectFlags, ModbusClipboardFlags.IncludeName)) {
-                            if (SelectedRegister.Name.ToLower() == Temp.Name.ToLower()) {
-                                Select = true;
-                            }
-                            else {
-                                Select = false;
-                            }
+                            Select = SelectedRegister.Name.ToLower() == Temp.Name.ToLower();
                         }
                         if (IsCopyFlagSet(SelectFlags, ModbusClipboardFlags.IncludeValue)) {
-                            if (SelectedRegister.Value == Temp.Value) {
-                                Select = true;
-                            }
-                            else {
-                                Select = false;
-                            }
+                            Select = SelectedRegister.Value == Temp.Value;
                         }
                         if (IsCopyFlagSet(SelectFlags, ModbusClipboardFlags.IncludeFormat)) {
-                            if (SelectedRegister.Format == Temp.Format) {
-                                Select = true;
-                            }
-                            else {
-                                Select = false;
-                            }
+                            Select = SelectedRegister.Format == Temp.Format;
                         }
                         if (IsCopyFlagSet(SelectFlags, ModbusClipboardFlags.IncludeSize)) {
-                            if (SelectedRegister.Size == Temp.Size) {
-                                Select = true;
-                            }
-                            else {
-                                Select = false;
-                            }
+                            Select = SelectedRegister.Size == Temp.Size;
                         }
                         Li.Selected = Select;
                     }

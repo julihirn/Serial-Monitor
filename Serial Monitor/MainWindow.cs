@@ -16,8 +16,6 @@ using Serial_Monitor.WindowForms;
 using static Serial_Monitor.Classes.Enums.FormatEnums;
 using Serial_Monitor.Classes.Structures;
 using Serial_Monitor.Plugin;
-using System.Linq.Expressions;
-using Microsoft.VisualBasic;
 using System.Globalization;
 using System.Text;
 using System.Runtime.InteropServices;
