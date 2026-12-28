@@ -1,6 +1,7 @@
 ﻿using ODModules;
 using Serial_Monitor.Classes;
 using Serial_Monitor.Classes.Step_Programs;
+using Serial_Monitor.Classes.Theming;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
@@ -88,6 +89,9 @@ namespace Serial_Monitor {
             TitleForeColor = Properties.Settings.Default.THM_COL_ForeColor;
             InactiveBorderColor = Properties.Settings.Default.THM_COL_MenuBack;
             ActiveBorderColor = Properties.Settings.Default.THM_COL_SelectedColor;
+            ThemeManager.ThemeControl(sltbSearch);
+            sltbSearch.BorderColor = Color.Transparent;
+            sltbSearch.SelectedBorderColor = Color.Transparent;
         }
 
         private void textBox1_KeyPress(object sender, KeyPressEventArgs e) {
@@ -110,29 +114,29 @@ namespace Serial_Monitor {
 
         private void CommandPalette_KeyPress(object sender, KeyPressEventArgs e) {
             if (Char.IsLetterOrDigit(e.KeyChar)) {
-                if (textBox1.Focused == false) {
-                    textBox1.Text += e.KeyChar;
-                    textBox1.Focus();
-                    textBox1.SelectionStart = textBox1.Text.Length;
-                    textBox1.SelectionLength = 0;
+                if (sltbSearch.Focused == false) {
+                    sltbSearch.Text += e.KeyChar;
+                    sltbSearch.Focus();
+                    //sltbSearch.SelectionStart = textBox1.Text.Length;
+                    //sltbSearch.SelectionLength = 0;
                 }
             }
         }
         private void CommandPalette_KeyDown(object sender, KeyEventArgs e) {
             if (e.KeyCode == Keys.Back) {
-                if (textBox1.Focused == false) {
-                    if (textBox1.Text.Length > 0) {
-                        textBox1.Text = textBox1.Text.Remove(textBox1.Text.Length - 1, 1);
+                if (sltbSearch.Focused == false) {
+                    if (sltbSearch.Text?.Length > 0) {
+                        sltbSearch.Text = sltbSearch.Text.Remove(sltbSearch.Text.Length - 1, 1);
                     }
-                    textBox1.Focus();
-                    textBox1.SelectionStart = textBox1.Text.Length;
+                    sltbSearch.Focus();
+                    //sltbSearch.SelectionStart = sltbSearch.Text.Length;
                 }
             }
             else if (e.KeyCode == Keys.Delete) {
-                textBox1.Text = "";
-                textBox1.Focus();
-                textBox1.SelectionStart = textBox1.Text.Length;
-                textBox1.SelectionLength = 0;
+                sltbSearch.Text = "";
+                sltbSearch.Focus();
+                //textBox1.SelectionStart = textBox1.Text.Length;
+                //textBox1.SelectionLength = 0;
             }
         }
 
@@ -144,6 +148,27 @@ namespace Serial_Monitor {
         }
         private void CommandPalette_FormClosed(object sender, FormClosedEventArgs e) {
             Classes.ApplicationManager.InvokeApplicationEvent();
+        }
+
+        private void sltbSearch_MouseDown(object sender, MouseEventArgs e) {
+
+        }
+        private void sltbSearch_TextChanged(object sender, EventArgs e) {
+            btngridCommands.Filter = sltbSearch.Text;
+        }
+
+        private void sltbSearch_KeyDown(object sender, KeyEventArgs e) {
+            if (e.KeyCode == Keys.Enter) {
+                GridButton? Btn = btngridCommands.GetFirstButton();
+                if (Btn == null) { return; }
+                if (Btn.Tag == null) { return; }
+                if (Btn.Tag.GetType() == typeof(StepEnumerations.StepExecutable)) {
+                    // Debug.Print(Button.Tag.ToString());
+                    ProgramManager.CommandLine((StepEnumerations.StepExecutable)Btn.Tag);
+                }
+                e.Handled = true;
+                e.SuppressKeyPress = true;
+            }
         }
     }
 }

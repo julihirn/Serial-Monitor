@@ -24,13 +24,13 @@ namespace Serial_Monitor.Classes.Interpreter {
         }
         public static TokenType DetermineTokenType(string Input) {
             Input = Input.Trim();
-            if (StringRegex.IsMatch(Input)){
+            if (StringRegex.IsMatch(Input)) {
                 return TokenType.String;
             }
-            if (FloatRegex.IsMatch(Input)){
+            if (FloatRegex.IsMatch(Input)) {
                 return TokenType.Float;
             }
-            if (NumberRegex.IsMatch(Input)){
+            if (NumberRegex.IsMatch(Input)) {
                 return TokenType.Number;
             }
             return TokenType.Expression;
@@ -39,7 +39,12 @@ namespace Serial_Monitor.Classes.Interpreter {
             string[] parts = Regex.Split(Input, @",(?=(?:[^""]*""[^""]*"")*[^""]*$)(?=(?:[^()]*\([^()]*\))*[^()]*$)");
             return new List<string>(parts);
         }
-
+        public static string[] GetCommaSeparatedArguments(string Input) {
+            string pattern = """\G\s*(?<arg>(?:"(?:\\.|[^"\\])*"|\((?<depth>)|\)(?<-depth>)|(?(depth),|(?!))|[^,()"]+)+)(?(depth)(?!))(?:,|\z)""";
+            return Regex.Matches(Input, pattern)
+                .Select(m => m.Groups["arg"].Value.Trim())
+                .ToArray();
+        }
 
 
     }

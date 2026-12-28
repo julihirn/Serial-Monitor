@@ -20,6 +20,7 @@ using System.Text.RegularExpressions;
 using System.ComponentModel.Design;
 using System.Xml.Linq;
 using System.Diagnostics.Eventing.Reader;
+using Serial_Monitor.Classes.Interpreter;
 
 namespace Serial_Monitor.Classes {
     public static class ProgramManager {
@@ -102,6 +103,7 @@ namespace Serial_Monitor.Classes {
         public static List<LabelLinkage> LabelPositions = new List<LabelLinkage>();
 
         public static List<ConditionalLinkage> Conditionals = new List<ConditionalLinkage>();
+        public static List<ForLinkage> ForLoops = new List<ForLinkage>();
         public static string StepExecutableToString(StepEnumerations.StepExecutable StepEx) {
             return StringHandler.MergeStrings(StringHandler.SpiltStringAtCapitals(StepEx.ToString()), ' ');
         }
@@ -193,8 +195,10 @@ namespace Serial_Monitor.Classes {
         }
         public static void FindConditionalEnd() {
             Conditionals.Clear();
+            ForLoops.Clear();
             LabelPositions.Clear();
             int IfDepth = 0;
+            int ForDepth = 0;
             if (CurrentProgram == null) { return; }
             for (int i = 0; i < CurrentProgram.Program.Count; i++) {
                 int LastConditional = Conditionals.Count - 1;
@@ -207,9 +211,20 @@ namespace Serial_Monitor.Classes {
                     }
                     catch { }
                 }
+                else if (ExeStep == StepEnumerations.StepExecutable.Next) {
+                    try {
+                        ForDepth--;
+                        SetForNext(ForDepth, i);
+                    }
+                    catch { }
+                }
                 else if (ExeStep == StepEnumerations.StepExecutable.If) {
                     Conditionals.Add(new ConditionalLinkage(i, CurrentProgram.Program.Count, IfDepth));
                     IfDepth++;
+                }
+                else if (ExeStep == StepEnumerations.StepExecutable.For) {
+                    ForLoops.Add(new ForLinkage(i, CurrentProgram.Program.Count, ForDepth));
+                    ForDepth++;
                 }
                 else if (ExeStep == StepEnumerations.StepExecutable.Else) {
                     try {
@@ -221,8 +236,21 @@ namespace Serial_Monitor.Classes {
                     catch { }
                 }
                 else if (ExeStep == StepExecutable.Label) {
-                    BulidGoTos(GetArgumentFromIndex(i), i);
+                    BuildGoTos(GetArgumentFromIndex(i), i);
                 }
+            }
+        }
+        private static void SetForNext(int Depth, int EndLine) {
+            int LastDepth = 0;
+            for (int j = ForLoops.Count - 1; j >= 0; j--) {
+                if (ForLoops[j].Depth == Depth) {
+                    ForLoops[j].End = EndLine;
+                    return;
+                }
+                if (LastDepth == ForLoops[j].Depth) {
+                    break;
+                }
+                LastDepth = ForLoops[j].Depth;
             }
         }
         private static void SetEndIf(int Depth, int EndLine) {
@@ -449,8 +477,12 @@ namespace Serial_Monitor.Classes {
                     PushArrayValue(Arguments); break;
                 case StepEnumerations.StepExecutable.If:
                     EvaluateConditional(Arguments); break;
+                case StepEnumerations.StepExecutable.For:
+                    EvaluateForConditional(Arguments); break;
+                case StepEnumerations.StepExecutable.Next:
+                    EvaluateForNextConditional(Arguments); break;
                 case StepEnumerations.StepExecutable.Else:
-                    EvatuateElseCondition(); break;
+                    EvaluateElseCondition(); break;
                 case StepEnumerations.StepExecutable.GoTo:
                     GotoLabel(Arguments);
                     break;
@@ -831,17 +863,46 @@ namespace Serial_Monitor.Classes {
                 SystemManager.MainInstance.MethodCopying(Argument);
             }
         }
-        public static void SetVariable(string Arguments) {
-            if (!Arguments.Contains('=')) { return; }
-            string VarName = Arguments.Split('=')[0];
-            string VarValue = StringHandler.SpiltAndCombineAfter(Arguments, '=', 1).Value[1];
-            if (CurrentProgram == null) { return; }
+        //public static void SetVariable(string Arguments) {
+        //    if (!Arguments.Contains('=')) { return; }
+        //    string VarName = Arguments.Split('=')[0];
+        //    string VarValue = StringHandler.SpiltAndCombineAfter(Arguments, '=', 1).Value[1];
+        //    if (CurrentProgram == null) { return; }
+        //    bool ExistsInVariables = SetVariableInScope(VarName, VarValue);
+        //    if (ExistsInVariables == false) {
+        //        VariableLinkage LblLink = new VariableLinkage(VarName, VarValue);
+        //        CurrentProgram.Variables.Add(LblLink);
+        //        ProgramVariableChanged?.Invoke(CurrentProgram, false, CurrentProgram.Variables.Count - 1);
+        //    }
+        //}
+        public static string? SetVariable(string Arguments) {
+            if (CurrentProgram == null || string.IsNullOrWhiteSpace(Arguments)) {
+                return null;
+            }
+            int EqualIndex = Arguments.IndexOf('=');
+            if (EqualIndex <= 0) { return null; }
+            string VarName = Arguments[..EqualIndex].Trim();
+            string VarValue = Arguments[(EqualIndex + 1)..].Trim();
+            if (string.IsNullOrEmpty(VarName) || string.IsNullOrEmpty(VarValue)) {
+                return null;
+            }
+            if (!Regex.IsMatch(VarName, @"^[a-zA-Z_][a-zA-Z0-9_]*$")) {
+                return null;
+            }
+            if (VarValue.StartsWith('=')) {
+                return null;
+            }
+            // Remove surrounding quotation marks.
+            if (VarValue.Length >= 2 && VarValue[0] == '"' && VarValue[^1] == '"') {
+                VarValue = VarValue[1..^1];
+            }
             bool ExistsInVariables = SetVariableInScope(VarName, VarValue);
-            if (ExistsInVariables == false) {
+            if (!ExistsInVariables) {
                 VariableLinkage LblLink = new VariableLinkage(VarName, VarValue);
                 CurrentProgram.Variables.Add(LblLink);
                 ProgramVariableChanged?.Invoke(CurrentProgram, false, CurrentProgram.Variables.Count - 1);
             }
+            return VarName;
         }
         private static bool SetVariableInScope(string Name, string Value) {
             bool ExistsInVariables = false;
@@ -1150,6 +1211,7 @@ namespace Serial_Monitor.Classes {
                 CurrentProgram.Variables.Clear();
             }
             Conditionals.Clear();
+            ForLoops.Clear();
             LastFunction = StepEnumerations.StepExecutable.NoOperation;
         }
         public static void IncrementDecrementVariable(string Argument, bool Decrement) {
@@ -1200,7 +1262,58 @@ namespace Serial_Monitor.Classes {
                 }
             }
         }
-        private static void EvatuateElseCondition() {
+        public static void EvaluateForConditional(string Arguments) {
+            string[] ArgList = ExpressionInterpreter.GetCommaSeparatedArguments(Arguments);
+            bool Result = false;
+            int StartCounter = ProgramManager.ProgramStep;
+            ForLinkage? ForLoop = GetForLoop(StartCounter);
+            if (ForLoop == null) { return; }
+            if (ArgList.Length == 3) {
+                if (!ForLoop.IsInitialised) {
+                    ForLoop.Declaration = SetVariable(ArgList[0]) ?? "";
+                    ForLoop.Initialised();
+                    ForLoop.Arguments = Arguments;
+                }
+                Result = EvaluateSmallCondition(ArgList[1]);
+            }
+            if (Result == false) {
+                ProgramManager.ProgramStep = ForLoop.End - 1;
+                ForLoop.Finalised();
+            }
+        }
+        public static void EvaluateForNextConditional(string Arguments) {
+            int StartCounter = ProgramManager.ProgramStep;
+            ForLinkage? ForLoop = GetForLoopFromEnd(StartCounter);
+            if (ForLoop == null) { return; }
+            if (ForLoop.IsFinalised) {
+                ForLoop.EndLoop();
+            }
+            else {
+                string[] ArgList = ExpressionInterpreter.GetCommaSeparatedArguments(ForLoop.Arguments);
+                if (ArgList.Length == 3) {
+                    EvaluateExpression(ForLoop.Declaration + "=" + ArgList[2]);
+                    ProgramManager.ProgramStep = ForLoop.Start - 1;
+                }
+                else { ForLoop.EndLoop(); }
+            }
+        }
+        private static ForLinkage? GetForLoop(int StartCounter) {
+            foreach (ForLinkage ConLnk in ForLoops) {
+                if (ConLnk.Start == StartCounter) {
+                    return ConLnk;
+                }
+            }
+            return null;
+        }
+        private static ForLinkage? GetForLoopFromEnd(int StartCounter) {
+            foreach (ForLinkage ConLnk in ForLoops) {
+                if (ConLnk.End == StartCounter) {
+                    return ConLnk;
+                }
+            }
+            return null;
+        }
+        private static void EvaluateElseCondition() {
             if (LastFunction == StepExecutable.If) { return; }
             int StartCounter = ProgramManager.ProgramStep;
             foreach (ConditionalLinkage ConLnk in Conditionals) {
@@ -1211,50 +1324,58 @@ namespace Serial_Monitor.Classes {
             }
         }
         private static bool EvaluateSmallCondition(string Arguments) {
-            bool Result = false;
-            if (Arguments.Contains(">")) {
-                string LeftArg = Arguments.Split('>')[0];
-                string RightArg = StringHandler.SpiltAndCombineAfter(Arguments, '>', 1).Value[1];
-                string LeftVal = GetVariable(LeftArg, true);
-                string RightVal = GetVariable(RightArg, true);
-                if (ConversionHandler.IsNumeric(LeftVal) && ConversionHandler.IsNumeric(RightVal)) {
-                    decimal LeftDec = 0;
-                    decimal RightDec = 0;
-                    Decimal.TryParse(LeftVal, out LeftDec);
-                    Decimal.TryParse(RightVal, out RightDec);
-                    Result = LeftDec > RightDec ? true : false;
-                }
+            //bool Result = false;
+            //if (Arguments.Contains(">")) {
+            //    string LeftArg = Arguments.Split('>')[0];
+            //    string RightArg = StringHandler.SpiltAndCombineAfter(Arguments, '>', 1).Value[1];
+            //    string LeftVal = GetVariable(LeftArg, true);
+            //    string RightVal = GetVariable(RightArg, true);
+            //    if (ConversionHandler.IsNumeric(LeftVal) && ConversionHandler.IsNumeric(RightVal)) {
+            //        decimal LeftDec = 0;
+            //        decimal RightDec = 0;
+            //        Decimal.TryParse(LeftVal, out LeftDec);
+            //        Decimal.TryParse(RightVal, out RightDec);
+            //        Result = LeftDec > RightDec ? true : false;
+            //    }
+            //}
+            //else if (Arguments.Contains("<")) {
+            //    string LeftArg = Arguments.Split('<')[0];
+            //    string RightArg = StringHandler.SpiltAndCombineAfter(Arguments, '<', 1).Value[1];
+            //    string LeftVal = GetVariable(LeftArg, true);
+            //    string RightVal = GetVariable(RightArg, true);
+            //    if (ConversionHandler.IsNumeric(LeftVal) && ConversionHandler.IsNumeric(RightVal)) {
+            //        decimal LeftDec = 0;
+            //        decimal RightDec = 0;
+            //        Decimal.TryParse(LeftVal, out LeftDec);
+            //        Decimal.TryParse(RightVal, out RightDec);
+            //        Result = LeftDec < RightDec ? true : false;
+            //    }
+            //}
+            //else if (Arguments.Contains("=")) {
+            //    string LeftArg = Arguments.Split('=')[0];
+            //    string RightArg = StringHandler.SpiltAndCombineAfter(Arguments, '=', 1).Value[1];
+            //    string LeftVal = GetVariable(LeftArg, true);
+            //    string RightVal = GetVariable(RightArg, true);
+            //    if (ConversionHandler.IsNumeric(LeftVal) && ConversionHandler.IsNumeric(RightVal)) {
+            //        decimal LeftDec = 0;
+            //        decimal RightDec = 0;
+            //        Decimal.TryParse(LeftVal, out LeftDec);
+            //        Decimal.TryParse(RightVal, out RightDec);
+            //        Result = LeftDec == RightDec ? true : false;
+            //    }
+            //    else {
+            //        Result = LeftVal == RightVal ? true : false;
+            //    }
+            //}
+            ConditionalParser parser = new ConditionalParser(Arguments, name => GetVariable(name, true));
+            try {
+                return parser.Evaluate();
             }
-            else if (Arguments.Contains("<")) {
-                string LeftArg = Arguments.Split('<')[0];
-                string RightArg = StringHandler.SpiltAndCombineAfter(Arguments, '<', 1).Value[1];
-                string LeftVal = GetVariable(LeftArg, true);
-                string RightVal = GetVariable(RightArg, true);
-                if (ConversionHandler.IsNumeric(LeftVal) && ConversionHandler.IsNumeric(RightVal)) {
-                    decimal LeftDec = 0;
-                    decimal RightDec = 0;
-                    Decimal.TryParse(LeftVal, out LeftDec);
-                    Decimal.TryParse(RightVal, out RightDec);
-                    Result = LeftDec < RightDec ? true : false;
-                }
+            catch (Exception ex) {
+                SystemManager.Print(ErrorType.M_Warning, "PRG_EVAL_EXP", ex.Message);
+                return false;
             }
-            else if (Arguments.Contains("=")) {
-                string LeftArg = Arguments.Split('=')[0];
-                string RightArg = StringHandler.SpiltAndCombineAfter(Arguments, '=', 1).Value[1];
-                string LeftVal = GetVariable(LeftArg, true);
-                string RightVal = GetVariable(RightArg, true);
-                if (ConversionHandler.IsNumeric(LeftVal) && ConversionHandler.IsNumeric(RightVal)) {
-                    decimal LeftDec = 0;
-                    decimal RightDec = 0;
-                    Decimal.TryParse(LeftVal, out LeftDec);
-                    Decimal.TryParse(RightVal, out RightDec);
-                    Result = LeftDec == RightDec ? true : false;
-                }
-                else {
-                    Result = LeftVal == RightVal ? true : false;
-                }
-            }
-            return Result;
+            //return Result;
         }
         public static void SetLabel(string Arguments) {
             if (LastFunction != StepEnumerations.StepExecutable.GoTo) {
@@ -1272,7 +1393,7 @@ namespace Serial_Monitor.Classes {
                 }
             }
         }
-        private static void BulidGoTos(string LabelName, int LabelIndex) {
+        private static void BuildGoTos(string LabelName, int LabelIndex) {
             bool ExistsInPositions = false;
             if (LabelPositions.Count > 0) {
                 for (int i = 0; i < LabelPositions.Count; i++) {
@@ -1313,7 +1434,6 @@ namespace Serial_Monitor.Classes {
                     NoStepProgramIncrement = true;
                 }
             }
-
         }
         #endregion
         #region IO Events
@@ -1402,6 +1522,8 @@ namespace Serial_Monitor.Classes {
                     return DataType.DualString;
                 case StepEnumerations.StepExecutable.If:
                     return DataType.Text;
+                case StepEnumerations.StepExecutable.For:
+                    return DataType.Text;
                 case StepEnumerations.StepExecutable.MousePosition:
                     return DataType.CursorLocation;
                 case StepEnumerations.StepExecutable.MousePositionOffset:
@@ -1436,6 +1558,10 @@ namespace Serial_Monitor.Classes {
                 case StepEnumerations.StepExecutable.Label:
                     return StepKeyWordType.ReturnsAndCalls;
                 case StepEnumerations.StepExecutable.Delay:
+                    return StepKeyWordType.ControlFlow;
+                case StepEnumerations.StepExecutable.For:
+                    return StepKeyWordType.ControlFlow;
+                case StepEnumerations.StepExecutable.Next:
                     return StepKeyWordType.ControlFlow;
                 case StepExecutable.DeclareVariable:
                     return StepKeyWordType.VariableDeclaration;
@@ -1903,17 +2029,21 @@ namespace Serial_Monitor.Classes {
                 StepEnumerations.StepKeyWordType KeywordType = ProgramManager.StepExecutableToKeyWordType(StepExe);
 
                 if (KeywordType == StepEnumerations.StepKeyWordType.ControlFlow) {
-                    if (IsCommented == true) {
-                        lstStepProgram.CurrentItems[i][2].Indentation = Indent;
-                    }
+                    if (IsCommented == true) { lstStepProgram.CurrentItems[i][2].Indentation = Indent; }
                     else {
                         if (Indent > 0) {
                             if ((StepExe == StepEnumerations.StepExecutable.EndIf) || (StepExe == StepEnumerations.StepExecutable.Else)) {
                                 Indent--;
                             }
+                            else if (StepExe == StepEnumerations.StepExecutable.Next) {
+                                Indent--;
+                            }
                         }
                         lstStepProgram.CurrentItems[i][2].Indentation = Indent;
                         if ((StepExe == StepEnumerations.StepExecutable.If) || (StepExe == StepEnumerations.StepExecutable.Else)) {
+                            Indent++;
+                        }
+                        else if ((StepExe == StepEnumerations.StepExecutable.For)) {
                             Indent++;
                         }
                     }

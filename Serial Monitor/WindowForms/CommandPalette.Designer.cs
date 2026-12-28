@@ -24,93 +24,128 @@
         /// </summary>
         private void InitializeComponent() {
             System.ComponentModel.ComponentResourceManager resources = new System.ComponentModel.ComponentResourceManager(typeof(CommandPalette));
-            this.btngridCommands = new ODModules.ButtonGrid();
-            this.textBox1 = new System.Windows.Forms.TextBox();
-            this.SuspendLayout();
+            btngridCommands = new ODModules.ButtonGrid();
+            textBox1 = new TextBox();
+            sltbSearch = new ODModules.SingleLineTextBox();
+            SuspendLayout();
             // 
             // btngridCommands
             // 
-            this.btngridCommands.AllowTextWrapping = true;
-            this.btngridCommands.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(16)))), ((int)(((byte)(16)))), ((int)(((byte)(16)))));
-            this.btngridCommands.BackColorCheckedNorth = System.Drawing.Color.Orange;
-            this.btngridCommands.BackColorCheckedSouth = System.Drawing.Color.Orange;
-            this.btngridCommands.BackColorDownNorth = System.Drawing.Color.DimGray;
-            this.btngridCommands.BackColorDownSouth = System.Drawing.Color.DimGray;
-            this.btngridCommands.BackColorHoverNorth = System.Drawing.Color.SkyBlue;
-            this.btngridCommands.BackColorHoverSouth = System.Drawing.Color.SkyBlue;
-            this.btngridCommands.BackColorNorth = System.Drawing.Color.White;
-            this.btngridCommands.BackColorSouth = System.Drawing.Color.White;
-            this.btngridCommands.BorderColorCheckedNorth = System.Drawing.Color.Black;
-            this.btngridCommands.BorderColorCheckedSouth = System.Drawing.Color.Black;
-            this.btngridCommands.BorderColorDownNorth = System.Drawing.Color.Black;
-            this.btngridCommands.BorderColorDownSouth = System.Drawing.Color.Black;
-            this.btngridCommands.BorderColorHoverNorth = System.Drawing.Color.Black;
-            this.btngridCommands.BorderColorHoverSouth = System.Drawing.Color.Black;
-            this.btngridCommands.BorderColorNorth = System.Drawing.Color.Black;
-            this.btngridCommands.BorderColorShadow = System.Drawing.Color.FromArgb(((int)(((byte)(120)))), ((int)(((byte)(0)))), ((int)(((byte)(0)))), ((int)(((byte)(0)))));
-            this.btngridCommands.BorderColorSouth = System.Drawing.Color.Black;
-            this.btngridCommands.BorderRadius = 5;
-            this.btngridCommands.ButtonPadding = new System.Windows.Forms.Padding(5, 5, 0, 0);
-            this.btngridCommands.ButtonSize = new System.Drawing.Size(85, 55);
-            this.btngridCommands.CenterButtons = false;
-            this.btngridCommands.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.btngridCommands.Filter = null;
-            this.btngridCommands.IconInline = false;
-            this.btngridCommands.ImageHorizontalAlignment = ODModules.ButtonTextHorizontal.Center;
-            this.btngridCommands.ImageSize = new System.Drawing.Size(32, 32);
-            this.btngridCommands.Location = new System.Drawing.Point(0, 16);
-            this.btngridCommands.Name = "btngridCommands";
-            this.btngridCommands.Padding = new System.Windows.Forms.Padding(5, 5, 5, 5);
-            this.btngridCommands.ScrollBarMouseDown = System.Drawing.Color.FromArgb(((int)(((byte)(64)))), ((int)(((byte)(0)))), ((int)(((byte)(0)))), ((int)(((byte)(0)))));
-            this.btngridCommands.ScrollBarNorth = System.Drawing.Color.DarkTurquoise;
-            this.btngridCommands.ScrollBarSouth = System.Drawing.Color.DeepSkyBlue;
-            this.btngridCommands.SecondaryFont = null;
-            this.btngridCommands.Size = new System.Drawing.Size(274, 157);
-            this.btngridCommands.Style = ODModules.ButtonStyle.Round;
-            this.btngridCommands.TabIndex = 0;
-            this.btngridCommands.TextHorizontalAlignment = ODModules.ButtonTextHorizontal.Left;
-            this.btngridCommands.TextVerticalAlignment = ODModules.ButtonTextVertical.Middle;
-            this.btngridCommands.VerScroll = 0;
-            this.btngridCommands.ButtonClicked += new ODModules.ButtonGrid.ButtonClickedEventHandler(this.buttonGrid1_ButtonClicked);
+            btngridCommands.AllowTextWrapping = true;
+            btngridCommands.BackColor = Color.FromArgb(16, 16, 16);
+            btngridCommands.BackColorCheckedNorth = Color.Orange;
+            btngridCommands.BackColorCheckedSouth = Color.Orange;
+            btngridCommands.BackColorDownNorth = Color.DimGray;
+            btngridCommands.BackColorDownSouth = Color.DimGray;
+            btngridCommands.BackColorHoverNorth = Color.SkyBlue;
+            btngridCommands.BackColorHoverSouth = Color.SkyBlue;
+            btngridCommands.BackColorNorth = Color.White;
+            btngridCommands.BackColorSouth = Color.White;
+            btngridCommands.BorderColorCheckedNorth = Color.Black;
+            btngridCommands.BorderColorCheckedSouth = Color.Black;
+            btngridCommands.BorderColorDownNorth = Color.Black;
+            btngridCommands.BorderColorDownSouth = Color.Black;
+            btngridCommands.BorderColorHoverNorth = Color.Black;
+            btngridCommands.BorderColorHoverSouth = Color.Black;
+            btngridCommands.BorderColorNorth = Color.Black;
+            btngridCommands.BorderColorShadow = Color.FromArgb(120, 0, 0, 0);
+            btngridCommands.BorderColorSouth = Color.Black;
+            btngridCommands.BorderRadius = 5;
+            btngridCommands.ButtonMouseDown = Color.FromArgb(100, 0, 0, 0);
+            btngridCommands.ButtonMouseHover = Color.FromArgb(100, 255, 255, 255);
+            btngridCommands.ButtonPadding = new Padding(5, 5, 0, 0);
+            btngridCommands.ButtonSize = new Size(85, 55);
+            btngridCommands.CenterButtons = false;
+            btngridCommands.Columns = 5;
+            btngridCommands.Dock = DockStyle.Fill;
+            btngridCommands.Filter = null;
+            btngridCommands.FixedColumns = false;
+            btngridCommands.IconInline = false;
+            btngridCommands.ImageHorizontalAlignment = ODModules.ButtonTextHorizontal.Center;
+            btngridCommands.ImageSize = new Size(32, 32);
+            btngridCommands.Location = new Point(0, 78);
+            btngridCommands.Margin = new Padding(6);
+            btngridCommands.Name = "btngridCommands";
+            btngridCommands.Padding = new Padding(9, 11, 9, 11);
+            btngridCommands.ScrollBarMouseDown = Color.FromArgb(64, 0, 0, 0);
+            btngridCommands.ScrollBarNorth = Color.DarkTurquoise;
+            btngridCommands.ScrollBarSouth = Color.DeepSkyBlue;
+            btngridCommands.SecondaryFont = null;
+            btngridCommands.Size = new Size(509, 291);
+            btngridCommands.Style = ODModules.ButtonStyle.Round;
+            btngridCommands.TabIndex = 0;
+            btngridCommands.TextHorizontalAlignment = ODModules.ButtonTextHorizontal.Left;
+            btngridCommands.TextVerticalAlignment = ODModules.ButtonTextVertical.Middle;
+            btngridCommands.VerScroll = 0;
+            btngridCommands.ButtonClicked += buttonGrid1_ButtonClicked;
             // 
             // textBox1
             // 
-            this.textBox1.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(30)))), ((int)(((byte)(30)))), ((int)(((byte)(30)))));
-            this.textBox1.BorderStyle = System.Windows.Forms.BorderStyle.None;
-            this.textBox1.Dock = System.Windows.Forms.DockStyle.Top;
-            this.textBox1.ForeColor = System.Drawing.Color.White;
-            this.textBox1.Location = new System.Drawing.Point(0, 0);
-            this.textBox1.Name = "textBox1";
-            this.textBox1.PlaceholderText = "Search";
-            this.textBox1.Size = new System.Drawing.Size(274, 16);
-            this.textBox1.TabIndex = 1;
-            this.textBox1.TextChanged += new System.EventHandler(this.textBox1_TextChanged);
-            this.textBox1.KeyDown += new System.Windows.Forms.KeyEventHandler(this.textBox1_KeyDown);
-            this.textBox1.KeyPress += new System.Windows.Forms.KeyPressEventHandler(this.textBox1_KeyPress);
+            textBox1.BackColor = Color.FromArgb(30, 30, 30);
+            textBox1.BorderStyle = BorderStyle.None;
+            textBox1.Dock = DockStyle.Top;
+            textBox1.Enabled = false;
+            textBox1.ForeColor = Color.White;
+            textBox1.Location = new Point(0, 46);
+            textBox1.Margin = new Padding(6);
+            textBox1.Name = "textBox1";
+            textBox1.PlaceholderText = "Search";
+            textBox1.Size = new Size(509, 32);
+            textBox1.TabIndex = 1;
+            textBox1.Visible = false;
+            textBox1.TextChanged += textBox1_TextChanged;
+            textBox1.KeyDown += textBox1_KeyDown;
+            textBox1.KeyPress += textBox1_KeyPress;
+            // 
+            // sltbSearch
+            // 
+            sltbSearch.AllowShortcuts = true;
+            sltbSearch.BorderColor = Color.MediumSlateBlue;
+            sltbSearch.BorderSize = 1;
+            sltbSearch.CaretColor = Color.Black;
+            sltbSearch.Dock = DockStyle.Top;
+            sltbSearch.FocusLostClearSelection = true;
+            sltbSearch.Location = new Point(0, 0);
+            sltbSearch.MaskArrowKeyEvents = true;
+            sltbSearch.MaxLength = 65535;
+            sltbSearch.Name = "sltbSearch";
+            sltbSearch.Padding = new Padding(5, 0, 0, 0);
+            sltbSearch.PlaceholderForeColor = Color.DimGray;
+            sltbSearch.PlaceHolderText = "Search for a Command";
+            sltbSearch.SelectedBackColor = Color.LightGray;
+            sltbSearch.SelectedBorderColor = Color.HotPink;
+            sltbSearch.SelectionColor = Color.LightBlue;
+            sltbSearch.Size = new Size(509, 46);
+            sltbSearch.TabIndex = 1;
+            sltbSearch.TextAlign = HorizontalAlignment.Left;
+            sltbSearch.TextChanged += sltbSearch_TextChanged;
+            sltbSearch.KeyDown += sltbSearch_KeyDown;
+            sltbSearch.MouseDown += sltbSearch_MouseDown;
             // 
             // CommandPalette
             // 
-            this.AutoScaleDimensions = new System.Drawing.SizeF(7F, 15F);
-            this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
-            this.ClientSize = new System.Drawing.Size(274, 173);
-            this.Controls.Add(this.btngridCommands);
-            this.Controls.Add(this.textBox1);
-            this.DoubleBuffered = true;
-            this.FormBorderStyle = System.Windows.Forms.FormBorderStyle.SizableToolWindow;
-            this.Icon = ((System.Drawing.Icon)(resources.GetObject("$this.Icon")));
-            this.KeyPreview = true;
-            this.Name = "CommandPalette";
-            this.ShowInTaskbar = false;
-            this.Text = "Command Palette";
-            this.TopMost = true;
-            this.FormClosed += new System.Windows.Forms.FormClosedEventHandler(this.CommandPalette_FormClosed);
-            this.Load += new System.EventHandler(this.CommandPalette_Load);
-            this.SizeChanged += new System.EventHandler(this.CommandPalette_SizeChanged);
-            this.VisibleChanged += new System.EventHandler(this.CommandPalette_VisibleChanged);
-            this.KeyDown += new System.Windows.Forms.KeyEventHandler(this.CommandPalette_KeyDown);
-            this.KeyPress += new System.Windows.Forms.KeyPressEventHandler(this.CommandPalette_KeyPress);
-            this.ResumeLayout(false);
-            this.PerformLayout();
+            AutoScaleDimensions = new SizeF(13F, 32F);
+            AutoScaleMode = AutoScaleMode.Font;
+            ClientSize = new Size(509, 369);
+            Controls.Add(btngridCommands);
+            Controls.Add(textBox1);
+            Controls.Add(sltbSearch);
+            FormBorderStyle = FormBorderStyle.SizableToolWindow;
+            Icon = (Icon)resources.GetObject("$this.Icon");
+            KeyPreview = true;
+            Margin = new Padding(6);
+            Name = "CommandPalette";
+            ShowInTaskbar = false;
+            Text = "Command Palette";
+            TopMost = true;
+            FormClosed += CommandPalette_FormClosed;
+            Load += CommandPalette_Load;
+            SizeChanged += CommandPalette_SizeChanged;
+            VisibleChanged += CommandPalette_VisibleChanged;
+            KeyDown += CommandPalette_KeyDown;
+            KeyPress += CommandPalette_KeyPress;
+            ResumeLayout(false);
+            PerformLayout();
 
         }
 
@@ -118,5 +153,6 @@
 
         private ODModules.ButtonGrid btngridCommands;
         private TextBox textBox1;
+        private ODModules.SingleLineTextBox sltbSearch;
     }
 }
