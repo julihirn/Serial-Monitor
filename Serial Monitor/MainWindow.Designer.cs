@@ -384,7 +384,7 @@
             tsMain.ShadowColor = Color.FromArgb(128, 0, 0, 0);
             tsMain.ShowBorder = true;
             tsMain.ShowShadow = true;
-            tsMain.Size = new Size(886, 54);
+            tsMain.Size = new Size(870, 54);
             tsMain.StripItemSelectedBackColorNorth = Color.FromArgb(64, 64, 64);
             tsMain.StripItemSelectedBackColorSouth = Color.FromArgb(64, 64, 64);
             tsMain.TabIndex = 0;
@@ -399,7 +399,7 @@
             ddbPorts.ImageScaling = ToolStripItemImageScaling.None;
             ddbPorts.ImageTransparentColor = Color.Magenta;
             ddbPorts.Name = "ddbPorts";
-            ddbPorts.Size = new Size(216, 36);
+            ddbPorts.Size = new Size(200, 36);
             ddbPorts.Text = "No ports found";
             ddbPorts.ToolTipText = "Port";
             tsiExtender.SetTranslationReference(ddbPorts, "port");
@@ -409,14 +409,14 @@
             refreshToolStripMenuItem.ForeColor = Color.WhiteSmoke;
             refreshToolStripMenuItem.ImageScaling = ToolStripItemImageScaling.None;
             refreshToolStripMenuItem.Name = "refreshToolStripMenuItem";
-            refreshToolStripMenuItem.Size = new Size(226, 44);
+            refreshToolStripMenuItem.Size = new Size(359, 44);
             refreshToolStripMenuItem.Text = "&Refresh";
             tsiExtender.SetTranslationReference(refreshToolStripMenuItem, "refresh");
             // 
             // portSeparator
             // 
             portSeparator.Name = "portSeparator";
-            portSeparator.Size = new Size(223, 6);
+            portSeparator.Size = new Size(356, 6);
             tsiExtender.SetTranslationReference(portSeparator, "");
             // 
             // toolStripSeparator1
@@ -3232,7 +3232,7 @@
             tsChannels.ShadowColor = Color.FromArgb(128, 0, 0, 0);
             tsChannels.ShowBorder = true;
             tsChannels.ShowShadow = true;
-            tsChannels.Size = new Size(318, 54);
+            tsChannels.Size = new Size(380, 54);
             tsChannels.StripItemSelectedBackColorNorth = Color.White;
             tsChannels.StripItemSelectedBackColorSouth = Color.White;
             tsChannels.TabIndex = 3;
@@ -3337,7 +3337,7 @@
             tsProgramEdit.ShadowColor = Color.FromArgb(128, 0, 0, 0);
             tsProgramEdit.ShowBorder = true;
             tsProgramEdit.ShowShadow = true;
-            tsProgramEdit.Size = new Size(382, 54);
+            tsProgramEdit.Size = new Size(320, 54);
             tsProgramEdit.StripItemSelectedBackColorNorth = Color.White;
             tsProgramEdit.StripItemSelectedBackColorSouth = Color.White;
             tsProgramEdit.TabIndex = 4;

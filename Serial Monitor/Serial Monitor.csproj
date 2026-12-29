@@ -14,11 +14,11 @@
     <Company>Julian Hirniak</Company>
     <PackageIcon>SerialMonitor.ico</PackageIcon>
     <ApplicationIcon>SerialMonitor.ico</ApplicationIcon>
-    <Copyright>Copyright © Julian Hirniak 2023 - 2026</Copyright>
+    <Copyright>Copyright © Julian Hirniak 2023 - 2027</Copyright>
     <Title>Serial Monitor</Title>
     <Product>Serial Monitor</Product>
     <AnalysisLevel>latest</AnalysisLevel>
-    <Version>1.19.1300.0</Version>
+    <Version>1.20.1320.0</Version>
     <ProduceReferenceAssembly>True</ProduceReferenceAssembly>
     <AllowUnsafeBlocks>True</AllowUnsafeBlocks>
 	<GenerateResourceWarnOnBinaryFormatterUse>false</GenerateResourceWarnOnBinaryFormatterUse>

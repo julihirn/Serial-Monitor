@@ -104,6 +104,7 @@ namespace Serial_Monitor.Classes {
 
         public static List<ConditionalLinkage> Conditionals = new List<ConditionalLinkage>();
         public static List<ForLinkage> ForLoops = new List<ForLinkage>();
+        public static List<WhileLinkage> WhileLoops = new List<WhileLinkage>();
         public static string StepExecutableToString(StepEnumerations.StepExecutable StepEx) {
             return StringHandler.MergeStrings(StringHandler.SpiltStringAtCapitals(StepEx.ToString()), ' ');
         }
@@ -196,9 +197,11 @@ namespace Serial_Monitor.Classes {
         public static void FindConditionalEnd() {
             Conditionals.Clear();
             ForLoops.Clear();
+            WhileLoops.Clear();
             LabelPositions.Clear();
             int IfDepth = 0;
             int ForDepth = 0;
+            int WhileDepth = 0;
             if (CurrentProgram == null) { return; }
             for (int i = 0; i < CurrentProgram.Program.Count; i++) {
                 int LastConditional = Conditionals.Count - 1;
@@ -218,6 +221,13 @@ namespace Serial_Monitor.Classes {
                     }
                     catch { }
                 }
+                else if (ExeStep == StepEnumerations.StepExecutable.EndWhile) {
+                    try {
+                        WhileDepth--;
+                        SetWhileNext(WhileDepth, i);
+                    }
+                    catch { }
+                }
                 else if (ExeStep == StepEnumerations.StepExecutable.If) {
                     Conditionals.Add(new ConditionalLinkage(i, CurrentProgram.Program.Count, IfDepth));
                     IfDepth++;
@@ -225,6 +235,10 @@ namespace Serial_Monitor.Classes {
                 else if (ExeStep == StepEnumerations.StepExecutable.For) {
                     ForLoops.Add(new ForLinkage(i, CurrentProgram.Program.Count, ForDepth));
                     ForDepth++;
+                }
+                else if (ExeStep == StepEnumerations.StepExecutable.While) {
+                    WhileLoops.Add(new WhileLinkage(i, CurrentProgram.Program.Count, WhileDepth));
+                    WhileDepth++;
                 }
                 else if (ExeStep == StepEnumerations.StepExecutable.Else) {
                     try {
@@ -253,6 +267,19 @@ namespace Serial_Monitor.Classes {
                 LastDepth = ForLoops[j].Depth;
             }
         }
+        private static void SetWhileNext(int Depth, int EndLine) {
+            int LastDepth = 0;
+            for (int j = WhileLoops.Count - 1; j >= 0; j--) {
+                if (WhileLoops[j].Depth == Depth) {
+                    WhileLoops[j].End = EndLine;
+                    return;
+                }
+                if (LastDepth == WhileLoops[j].Depth) {
+                    break;
+                }
+                LastDepth = WhileLoops[j].Depth;
+            }
+        }
         private static void SetEndIf(int Depth, int EndLine) {
             int LastDepth = 0;
             for (int j = Conditionals.Count - 1; j >= 0; j--) {
@@ -278,6 +305,15 @@ namespace Serial_Monitor.Classes {
                 }
                 LastDepth = Conditionals[j].Depth;
             }
+        }
+        private static bool GetIsCommentedFromIndex(int i) {
+            if (CurrentProgram == null) { return false; }
+            if (CurrentProgram.Program[i].SubItems.Count == 3) {
+                object? TagData = CurrentProgram.Program[i].SubItems[1].Tag;
+                if (TagData == null) { return false; }
+                return !CurrentProgram.Program[i].SubItems[0].Checked;
+            }
+            return false;
         }
         private static StepEnumerations.StepExecutable GetStepFunctionFromIndex(int i) {
             if (CurrentProgram == null) { return StepEnumerations.StepExecutable.NoOperation; }
@@ -481,6 +517,14 @@ namespace Serial_Monitor.Classes {
                     EvaluateForConditional(Arguments); break;
                 case StepEnumerations.StepExecutable.Next:
                     EvaluateForNextConditional(Arguments); break;
+                case StepEnumerations.StepExecutable.While:
+                    EvaluateWhileConditional(Arguments); break;
+                case StepEnumerations.StepExecutable.EndWhile:
+                    EvaluateWhileNextConditional(Arguments); break;
+                case StepEnumerations.StepExecutable.Break:
+                    EvaluateBreakContinue(true); break;
+                case StepEnumerations.StepExecutable.Continue:
+                    EvaluateBreakContinue(false); break;
                 case StepEnumerations.StepExecutable.Else:
                     EvaluateElseCondition(); break;
                 case StepEnumerations.StepExecutable.GoTo:
@@ -1212,6 +1256,7 @@ namespace Serial_Monitor.Classes {
             }
             Conditionals.Clear();
             ForLoops.Clear();
+            WhileLoops.Clear();
             LastFunction = StepEnumerations.StepExecutable.NoOperation;
         }
         public static void IncrementDecrementVariable(string Argument, bool Decrement) {
@@ -1262,6 +1307,34 @@ namespace Serial_Monitor.Classes {
                 }
             }
         }
+        public static void EvaluateBreakContinue(bool Break) {
+            int StartCounter = ProgramManager.ProgramStep;
+            if (CurrentProgram == null) { return; }
+            int ForDepth = 0;
+            int WhileDepth = 0;
+            for (int i = StartCounter - 1; i >=0; i--) {
+                if (GetIsCommentedFromIndex(i)) { continue; }
+                StepExecutable CurrentStep = GetStepFunctionFromIndex(i);
+                if (CurrentStep == StepExecutable.Next) { ForDepth++; continue; }
+                else if (CurrentStep == StepExecutable.EndWhile) { WhileDepth++; continue; }
+                else if (CurrentStep == StepExecutable.For) {
+                    if (ForDepth > 0) { ForDepth--; continue; }
+                    ForLinkage? Loop = GetForLoop(i);
+                    if (Loop == null) { continue; }
+                    Loop.IsFinalised = Break;
+                    ProgramManager.ProgramStep = Loop.End - 1;
+                    return;
+                }
+                else if (CurrentStep == StepExecutable.While) {
+                    if (WhileDepth > 0) { WhileDepth--; continue; }
+                    WhileLinkage? Loop = GetWhileLoop(i);
+                    if (Loop == null) { continue; }
+                    Loop.IsFinalised = Break;
+                    ProgramManager.ProgramStep = Loop.End - 1;
+                    return;
+                }
+            }
+        }
         public static void EvaluateForConditional(string Arguments) {
             string[] ArgList = ExpressionInterpreter.GetCommaSeparatedArguments(Arguments);
             bool Result = false;
@@ -1289,12 +1362,53 @@ namespace Serial_Monitor.Classes {
                 ForLoop.EndLoop();
             }
             else {
-                string[] ArgList = ExpressionInterpreter.GetCommaSeparatedArguments(ForLoop.Arguments);
+                if (GetStepFunctionFromIndex(ForLoop.Start) != StepExecutable.For) {
+                    ForLoop.EndLoop(); return;
+                }
+                if (GetIsCommentedFromIndex(ForLoop.Start)) {
+                    ForLoop.EndLoop(); return;
+                }
+                string NextArguments = GetArgumentFromIndex(ForLoop.Start);
+                string[] ArgList = ExpressionInterpreter.GetCommaSeparatedArguments(NextArguments);
                 if (ArgList.Length == 3) {
                     EvaluateExpression(ForLoop.Declaration + "=" + ArgList[2]);
                     ProgramManager.ProgramStep = ForLoop.Start - 1;
                 }
                 else { ForLoop.EndLoop(); }
+            }
+        }
+        public static void EvaluateWhileConditional(string Arguments) {
+            string[] ArgList = ExpressionInterpreter.GetCommaSeparatedArguments(Arguments);
+            bool Result = false;
+            int StartCounter = ProgramManager.ProgramStep;
+            WhileLinkage? WhileLoop = GetWhileLoop(StartCounter);
+            if (WhileLoop == null) { return; }
+            if (!WhileLoop.IsInitialised) {
+                //WhileLoop.Declaration = SetVariable(ArgList[0]) ?? "";
+                WhileLoop.Initialised();
+                WhileLoop.Arguments = Arguments;
+            }
+            Result = EvaluateSmallCondition(Arguments);
+            if (Result == false) {
+                ProgramManager.ProgramStep = WhileLoop.End - 1;
+                WhileLoop.Finalised();
+            }
+        }
+        public static void EvaluateWhileNextConditional(string Arguments) {
+            int StartCounter = ProgramManager.ProgramStep;
+            WhileLinkage? WhileLoop = GetWhileLoopFromEnd(StartCounter);
+            if (WhileLoop == null) { return; }
+            if (WhileLoop.IsFinalised) {
+                WhileLoop.EndLoop();
+            }
+            else {
+                if (GetStepFunctionFromIndex(WhileLoop.Start) != StepExecutable.While) {
+                    WhileLoop.EndLoop(); return;
+                }
+                if (GetIsCommentedFromIndex(WhileLoop.Start)) {
+                    WhileLoop.EndLoop(); return;
+                }
+                ProgramManager.ProgramStep = WhileLoop.Start - 1;
             }
         }
         private static ForLinkage? GetForLoop(int StartCounter) {
@@ -1307,6 +1421,22 @@ namespace Serial_Monitor.Classes {
         }
         private static ForLinkage? GetForLoopFromEnd(int StartCounter) {
             foreach (ForLinkage ConLnk in ForLoops) {
+                if (ConLnk.End == StartCounter) {
+                    return ConLnk;
+                }
+            }
+            return null;
+        }
+        private static WhileLinkage? GetWhileLoop(int StartCounter) {
+            foreach (WhileLinkage ConLnk in WhileLoops) {
+                if (ConLnk.Start == StartCounter) {
+                    return ConLnk;
+                }
+            }
+            return null;
+        }
+        private static WhileLinkage? GetWhileLoopFromEnd(int StartCounter) {
+            foreach (WhileLinkage ConLnk in WhileLoops) {
                 if (ConLnk.End == StartCounter) {
                     return ConLnk;
                 }
@@ -1524,6 +1654,8 @@ namespace Serial_Monitor.Classes {
                     return DataType.Text;
                 case StepEnumerations.StepExecutable.For:
                     return DataType.Text;
+                case StepEnumerations.StepExecutable.While:
+                    return DataType.Text;
                 case StepEnumerations.StepExecutable.MousePosition:
                     return DataType.CursorLocation;
                 case StepEnumerations.StepExecutable.MousePositionOffset:
@@ -1562,6 +1694,14 @@ namespace Serial_Monitor.Classes {
                 case StepEnumerations.StepExecutable.For:
                     return StepKeyWordType.ControlFlow;
                 case StepEnumerations.StepExecutable.Next:
+                    return StepKeyWordType.ControlFlow;
+                case StepEnumerations.StepExecutable.While:
+                    return StepKeyWordType.ControlFlow;
+                case StepEnumerations.StepExecutable.EndWhile:
+                    return StepKeyWordType.ControlFlow;
+                case StepEnumerations.StepExecutable.Break:
+                    return StepKeyWordType.ControlFlow;
+                case StepEnumerations.StepExecutable.Continue:
                     return StepKeyWordType.ControlFlow;
                 case StepExecutable.DeclareVariable:
                     return StepKeyWordType.VariableDeclaration;
@@ -2038,12 +2178,18 @@ namespace Serial_Monitor.Classes {
                             else if (StepExe == StepEnumerations.StepExecutable.Next) {
                                 Indent--;
                             }
+                            else if (StepExe == StepEnumerations.StepExecutable.EndWhile) {
+                                Indent--;
+                            }
                         }
                         lstStepProgram.CurrentItems[i][2].Indentation = Indent;
                         if ((StepExe == StepEnumerations.StepExecutable.If) || (StepExe == StepEnumerations.StepExecutable.Else)) {
                             Indent++;
                         }
                         else if ((StepExe == StepEnumerations.StepExecutable.For)) {
+                            Indent++;
+                        }
+                        else if ((StepExe == StepEnumerations.StepExecutable.While)) {
                             Indent++;
                         }
                     }

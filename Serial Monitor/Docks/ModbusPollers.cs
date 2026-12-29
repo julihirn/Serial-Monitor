@@ -293,5 +293,9 @@ namespace Serial_Monitor.Docks {
         private void btnCreateQuery_Click(object sender, EventArgs e) {
             ModbusPollerSupport.GetPollerQueryEditor(lstPollers);
         }
+
+        private void lstPollers_Load(object sender, EventArgs e) {
+            
+        }
     }
 }
